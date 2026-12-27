@@ -225,6 +225,61 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 };
         }
 
+        /// <summary>
+        /// The last dot-separated segment of an xml documentation member name
+        /// (eg. "T:MyNamespace.Class1" becomes "Class1").
+        /// </summary>
+        internal static string LastDotSegment(string memberName) {
+            var dot = memberName.LastIndexOf('.');
+            return dot >= 0 ? memberName.Substring(dot + 1) : memberName;
+        }
+
+        /// <summary>
+        /// The GitHub-style heading anchor for a heading title: lowercased, spaces
+        /// become hyphens, and all other punctuation is dropped.
+        /// </summary>
+        internal static string ToHeadingAnchor(string headingTitle) {
+            // The anchor format is not ours to define.  GitHub renders the heading and derives its in-page
+            // anchor from the heading text with GitHub's own slugification, so we must replicate that
+            // algorithm exactly for cross-references to resolve: lowercase, spaces become hyphens, and
+            // every character that is not a letter, digit, hyphen, or underscore is dropped - punctuation
+            // such as dots and parens is dropped, not converted.
+            var title = headingTitle.ToLowerInvariant();
+            var sb = new System.Text.StringBuilder();
+            foreach (var c in title) {
+                if (c == ' ') {
+                    sb.Append('-');
+                    continue;
+                }
+                if (char.IsLetterOrDigit(c) || c == '-' || c == '_') {
+                    sb.Append(c);
+                }
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>
+        /// The anchor of the heading a member with the given cref would render as,
+        /// so <c>see</c> and <c>exception</c> links resolve to the generated heading.
+        /// Same-assembly references render with the current context; cross-assembly
+        /// targets are assumed to follow the namespace == assembly name convention
+        /// the heading renderer already relies on.
+        /// </summary>
+        internal static string MemberCrefAnchor(string cref, ConversionContext context) {
+            var colonIndex = cref.IndexOf(':');
+            if (colonIndex < 0) {
+                return ToHeadingAnchor(cref);
+            }
+            var name = cref.Substring(colonIndex + 1);
+            var dot = name.IndexOf('.');
+            var targetAssembly = dot >= 0 ? name.Substring(0, dot) : name;
+            var targetContext = targetAssembly == context.AssemblyName
+                ? context
+                : context with { AssemblyName = targetAssembly };
+            var member = new XElement("member", new XAttribute("name", cref));
+            return ToHeadingAnchor(ExtractNameAndBodyFromMember(member, targetContext)[0]);
+        }
+
         internal static string ToMarkDown(this IEnumerable<XNode> es, ConversionContext context) {
             return es.Aggregate("", (current, x) => current + x.ToMarkDown(context));
         }
