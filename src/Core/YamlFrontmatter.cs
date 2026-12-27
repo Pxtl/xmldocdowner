@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json;
 using YamlDotNet.Serialization;
 
 namespace PxtlCa.XmlCommentMarkDownGenerator {
@@ -42,6 +43,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         /// default applies).
         /// </summary>
         [YamlIgnore]
+        [JsonIgnore]
         public UnexpectedTagActionEnum? UnexpectedTagActionAsEnum {
             get {
                 if (string.IsNullOrWhiteSpace(UnexpectedTagAction)) {

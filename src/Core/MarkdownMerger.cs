@@ -84,13 +84,13 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         /// <param name="targetDocumentDir">the directory to write the output file under</param>
         /// <param name="warningLogger">where warnings are logged</param>
         /// <param name="defaultUnexpectedTagAction">the unexpected tag action to use when the frontmatter does not specify one</param>
-        /// <param name="defaultNamespaces">the namespace filter to apply when the frontmatter does not specify one; null or empty applies no filter</param>
+        /// <param name="defaultNamespaceFilter">the namespace filter to apply when the frontmatter does not specify one; null or empty applies no filter</param>
         public static void Write(
             MergeGroup group,
             string targetDocumentDir,
             IWarningLogger warningLogger,
             UnexpectedTagActionEnum defaultUnexpectedTagAction,
-            IEnumerable<string> defaultNamespaces = null) {
+            IEnumerable<string> defaultNamespaceFilter = null) {
             var fullOutputPath = Path.Combine(targetDocumentDir, group.RelativeOutputPath);
             Directory.CreateDirectory(Path.GetDirectoryName(fullOutputPath));
 
@@ -103,7 +103,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                             UnexpectedTagAction = entry.Header.Frontmatter?.UnexpectedTagActionAsEnum ?? defaultUnexpectedTagAction,
                             WarningLogger = warningLogger
                         };
-                        sw.WriteLine(XmlToMarkdown.ToMarkDown(xmlPath, context, entry.Header.NamespaceFilter ?? defaultNamespaces));
+                        sw.WriteLine(XmlToMarkdown.ToMarkDown(xmlPath, context, entry.Header.NamespaceFilter ?? defaultNamespaceFilter));
                     }
                 }
             }
