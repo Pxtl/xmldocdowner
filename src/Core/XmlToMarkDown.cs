@@ -179,7 +179,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
 
         /// <summary>
         /// The last dot-separated segment of an xml documentation member name
-        /// (eg. "T:MyNamespace.Class1" -&gt; "Class1").
+        /// (eg. "T:MyNamespace.Class1" becomes "Class1").
         /// </summary>
         internal static string LastDotSegment(string memberName) {
             var dot = memberName.LastIndexOf('.');
@@ -191,6 +191,11 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         /// become hyphens, and all other punctuation is dropped.
         /// </summary>
         internal static string ToHeadingAnchor(string headingTitle) {
+            // The anchor format is not ours to define.  GitHub renders the heading and derives its in-page
+            // anchor from the heading text with GitHub's own slugification, so we must replicate that
+            // algorithm exactly for cross-references to resolve: lowercase, spaces become hyphens, and
+            // every character that is not a letter, digit, hyphen, or underscore is dropped - punctuation
+            // such as dots and parens is dropped, not converted.
             var title = headingTitle.ToLowerInvariant();
             var sb = new System.Text.StringBuilder();
             foreach (var c in title) {
@@ -213,11 +218,11 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         /// the heading renderer already relies on.
         /// </summary>
         internal static string MemberCrefAnchor(string cref, ConversionContext context) {
-            var colon = cref.IndexOf(':');
-            if (colon < 0) {
+            var colonIndex = cref.IndexOf(':');
+            if (colonIndex < 0) {
                 return ToHeadingAnchor(cref);
             }
-            var name = cref.Substring(colon + 1);
+            var name = cref.Substring(colonIndex + 1);
             var dot = name.IndexOf('.');
             var targetAssembly = dot >= 0 ? name.Substring(0, dot) : name;
             var targetContext = targetAssembly == context.AssemblyName
