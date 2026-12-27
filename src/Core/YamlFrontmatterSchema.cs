@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Schema;
@@ -17,14 +16,6 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
     /// </summary>
     public static class YamlFrontmatterSchema {
         private const string SchemaId = "https://json-schema.org/draft/2020-12/schema";
-
-        /// <summary>
-        /// Properties of <see cref="YamlFrontmatter"/> that are not read
-        /// from the frontmatter itself and so are not part of the schema.
-        /// </summary>
-        private static readonly string[] IgnoredProperties = {
-            nameof(YamlFrontmatter.UnexpectedTagActionAsEnum),
-        };
 
         private static readonly Dictionary<string, string> Descriptions = new() {
             ["AssemblyNames"] = "List of assembly names (input xml file names without extension).  When non-empty, this header applies only to input xml files whose name is in the list.",
@@ -82,9 +73,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             var obj = (JObject)JToken.FromObject(schema);
             var properties = (JObject)obj["properties"];
             var renamed = new JObject();
-            foreach (var prop in properties.Properties()
-                    .Where(p => !IgnoredProperties.Contains(p.Name))
-                    .OrderBy(p => namingConvention.Apply(p.Name), StringComparer.Ordinal)) {
+            foreach (var prop in properties.Properties()) {
                 var value = (JObject)prop.Value;
                 if (Descriptions.TryGetValue(prop.Name, out var description)) {
                     value["description"] = description;
