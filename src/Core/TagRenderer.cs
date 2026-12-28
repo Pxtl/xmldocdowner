@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Xml.Linq;
 
 namespace PxtlCa.XmlCommentMarkDownGenerator {
@@ -20,13 +21,34 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         public static Dictionary<string, TagRenderer> Dict { get; } = new Dictionary<String, TagRenderer>() {
             ["doc"] = new TagRenderer(
                 "# {0} #\n\n{1}\n\n",
-                (x, context) => new[]{
-                        x.Element("assembly").Element("name").Value,
-                        x.Element("members")
-                            .Elements("member")
-                            .ToMarkDown(context with {
-                                AssemblyName = x.Element("assembly").Element("name").Value
-                            })
+                (x, context) => {
+                    var assemblyName = x.Element("assembly").Element("name").Value;
+                    var members = x.Element("members").Elements("member").ToList();
+                    var typeParameters = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                    foreach (var m in members) {
+                        var name = m.Attribute("name")?.Value;
+                        if (name == null || name.Length < 3 || name[1] != ':') {
+                            continue;
+                        }
+                        var typeParams = m.Elements("typeparam").Select(t => (string)t.Attribute("name")).ToArray();
+                        if (typeParams.Length > 0) {
+                            // Key by the name part only, without any signature,
+                            // because lookups do not include it.
+                            var key = name.Substring(2);
+                            var parenIndex = key.IndexOf('(');
+                            if (parenIndex >= 0) {
+                                key = key.Substring(0, parenIndex);
+                            }
+                            typeParameters[key] = typeParams;
+                        }
+                    }
+                    return new[] {
+                        assemblyName,
+                        members.ToMarkDown(context with {
+                            AssemblyName = assemblyName,
+                            TypeParameters = typeParameters
+                        })
+                    };
                 }
             ),
             ["br"] = new TagRenderer(
@@ -86,7 +108,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 (x, context) => {
                     var cref = x.Attribute("cref")?.Value ?? "";
                     var label = x.Nodes().ToMarkDown(context).Trim();
-                    return new[] { label.Length > 0 ? label : XmlToMarkdown.LastDotSegment(cref), XmlToMarkdown.MemberCrefAnchor(cref, context) };
+                    return new[] { label.Length > 0 ? label : XmlToMarkdown.LastDotSegment(XmlToMarkdown.ExpandGenericNames(cref, null, context)), XmlToMarkdown.MemberCrefAnchor(cref, context) };
                 }
             ),
             ["seeAnchor"] = new TagRenderer(
@@ -122,7 +144,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 "[{0}](#{1}): {2}\n\n",
                 (x, context) => {
                     var cref = x.Attribute("cref")?.Value ?? "";
-                    return new[] { XmlToMarkdown.LastDotSegment(cref), XmlToMarkdown.MemberCrefAnchor(cref, context), x.Nodes().ToMarkDown(context).Trim() };
+                    return new[] { XmlToMarkdown.LastDotSegment(XmlToMarkdown.ExpandGenericNames(cref, null, context)), XmlToMarkdown.MemberCrefAnchor(cref, context), x.Nodes().ToMarkDown(context).Trim() };
                 }
             ),
             ["returns"] = new TagRenderer(
