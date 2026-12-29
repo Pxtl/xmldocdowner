@@ -253,23 +253,22 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 : member.Elements("typeparam").Select(t => (string)t.Attribute("name")).ToArray();
 
             if (prefix == "T:") {
-                return prefix + ExpandTypeFq(namePart, ownTypeParams, true, context);
+                return prefix + ExpandTypeName(namePart, ownTypeParams, true, context);
             }
 
             var dotIndex = namePart.LastIndexOf('.');
-            var typeFq = dotIndex < 0 ? null : namePart.Substring(0, dotIndex);
+            var typeName = dotIndex < 0 ? null : namePart.Substring(0, dotIndex);
             var memberSegment = dotIndex < 0 ? namePart : namePart.Substring(dotIndex + 1);
-            var memberFq = typeFq == null ? memberSegment : typeFq + "." + memberSegment;
 
-            var expandedName = typeFq == null
-                ? ExpandMemberSegment(memberSegment, memberFq, ownTypeParams, context)
-                : ExpandTypeFq(typeFq, ownTypeParams, false, context) + "." + ExpandMemberSegment(memberSegment, memberFq, ownTypeParams, context);
+            var expandedName = typeName == null
+                ? ExpandMemberSegment(memberSegment, namePart, ownTypeParams, context)
+                : ExpandTypeName(typeName, ownTypeParams, false, context) + "." + ExpandMemberSegment(memberSegment, namePart, ownTypeParams, context);
 
-            return prefix + expandedName + ExpandSignature(signature, memberFq, typeFq, ownTypeParams, context);
+            return prefix + expandedName + ExpandSignature(signature, namePart, typeName, ownTypeParams, context);
         }
 
-        static string ExpandTypeFq(string typeFq, string[] ownTypeParams, bool ownTypeParamsApply, ConversionContext context) {
-            var segments = typeFq.Split('.');
+        static string ExpandTypeName(string typeName, string[] ownTypeParams, bool ownTypeParamsApply, ConversionContext context) {
+            var segments = typeName.Split('.');
             var expanded = new string[segments.Length];
             for (var i = 0; i < segments.Length; i++) {
                 var match = _TypeBacktickRegex.Match(segments[i]);
@@ -291,12 +290,12 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             return string.Join(".", expanded);
         }
 
-        static string ExpandMemberSegment(string memberSegment, string memberFq, string[] ownTypeParams, ConversionContext context) {
+        static string ExpandMemberSegment(string memberSegment, string memberName, string[] ownTypeParams, ConversionContext context) {
             var match = _MethodBacktickRegex.Match(memberSegment);
             if (!match.Success) {
                 return memberSegment;
             }
-            var names = LookupTypeParams(context, memberFq);
+            var names = LookupTypeParams(context, memberName);
             if ((names == null || names.Length == 0) && ownTypeParams.Length > 0) {
                 names = ownTypeParams;
             }
@@ -306,11 +305,11 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             return memberSegment;
         }
 
-        static string ExpandSignature(string signature, string memberFq, string typeFq, string[] ownTypeParams, ConversionContext context) {
+        static string ExpandSignature(string signature, string memberName, string typeName, string[] ownTypeParams, ConversionContext context) {
             if (signature.Length == 0) {
                 return signature;
             }
-            var ownNames = LookupTypeParams(context, memberFq);
+            var ownNames = LookupTypeParams(context, memberName);
             if (ownNames == null || ownNames.Length == 0) {
                 ownNames = ownTypeParams;
             }
@@ -320,8 +319,8 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                     return index < ownNames.Length ? ownNames[index] : match.Value;
                 });
             }
-            if (typeFq != null) {
-                var enclosingNames = LookupTypeParams(context, typeFq);
+            if (typeName != null) {
+                var enclosingNames = LookupTypeParams(context, typeName);
                 if (enclosingNames != null && enclosingNames.Length > 0) {
                     signature = _EnclosingTypeParamRefRegex.Replace(signature, match => {
                         var index = int.Parse(match.Groups[1].Value);
@@ -394,11 +393,13 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 return ToHeadingAnchor(cref);
             }
             var name = cref.Substring(colonIndex + 1);
-            //Assembly names may contain dots (e.g. "Example.Core"), so the first
-            //dot-segment is not necessarily the assembly.  A cref for the context
-            //assembly is recognized by prefix; anything else is treated as
-            //cross-assembly, with the first dot-segment as a best-effort target
-            //assembly name.
+            // HACK: a cref belongs to the context document only when it is recognized
+            // by prefix (assembly names may contain dots, e.g. "Example.Core").
+            // Everything else is assumed cross-assembly, with the first dot-segment
+            // as the target assembly name - there is no guarantee assembly names
+            // match namespaces.  The intended design is multi-pass: determine each
+            // member's target document first, then emit file-level links (see
+            // TASK-031).
             var dot = name.IndexOf('.');
             var targetAssembly = name.StartsWith(context.AssemblyName + ".", StringComparison.Ordinal)
                 ? context.AssemblyName
