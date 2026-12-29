@@ -7,6 +7,11 @@ Branch names shall be `kebab-case` and do not need to use a prefix or
 
 ## Pull Requests Comments
 
+Resolving comments is the responsibility of the reviewer of the PR, not the PR
+author.  Authors can note reviewer-comments as resolved by replying to them.
+
+### Replying to Comments
+
 The following instruction is primarily for LLMs/Agents, human contributors get
 more flexibility.
 
@@ -22,3 +27,7 @@ comments.
 
 Clean history is not necessary in PRs, as long as commit messages are reasonably
 informative.  Linearizing the history is appreciated.
+
+LLMs/Agents should include model metadata (provider URL and model ID) where
+available in commit message body. "pi coding agent" agents can use
+[pi-introspect](https://pi.dev/packages/pi-introspect) to obtain this info.
