@@ -24,9 +24,11 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 (x, context) => {
                     var assemblyName = x.Element("assembly").Element("name").Value;
                     var members = x.Element("members").Elements("member").ToList();
-                    var typeParameters = new Dictionary<string, string[]>(StringComparer.Ordinal);
+                    var typeParamsByMemberName = new Dictionary<string, string[]>(StringComparer.Ordinal);
                     foreach (var m in members) {
                         var name = m.Attribute("name")?.Value;
+                        // Only well-formed CLR member names (<kind>:<name>, eg. "T:PxtlCa.Foo")
+                        // carry a lookup key. Skip anything else.
                         if (name == null || name.Length < 3 || name[1] != ':') {
                             continue;
                         }
@@ -34,19 +36,23 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                         if (typeParams.Length > 0) {
                             // Key by the name part only, without any signature,
                             // because lookups do not include it.
+                            // Skip the leading member-kind char (T/M/P/etc.) and the colon.
                             var key = name.Substring(2);
+                            // Methods/delegates carry a parameter-type signature in parens
+                            // (eg. "Foo.Bar(System.Int32)"); lookups use the bare name, so stop at '('.
+                            // Non-method members have no parens (parenIndex < 0) and keep the full name.
                             var parenIndex = key.IndexOf('(');
                             if (parenIndex >= 0) {
                                 key = key.Substring(0, parenIndex);
                             }
-                            typeParameters[key] = typeParams;
+                            typeParamsByMemberName[key] = typeParams;
                         }
                     }
                     return new[] {
                         assemblyName,
                         members.ToMarkDown(context with {
                             AssemblyName = assemblyName,
-                            TypeParameters = typeParameters
+                            TypeParameters = typeParamsByMemberName
                         })
                     };
                 }
