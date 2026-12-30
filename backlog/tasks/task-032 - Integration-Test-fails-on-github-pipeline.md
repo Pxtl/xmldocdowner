@@ -1,5 +1,5 @@
 ---
-id: TASK-030
+id: TASK-032
 title: Integration Test fails on github pipeline
 status: To Do
 assignee: []
@@ -16,7 +16,7 @@ ordinal: 7500
 <!-- SECTION:DESCRIPTION:BEGIN -->
 failed ***Ca.XmlCommentMarkDownGenerator.Cli.Tests.ToolPackageTests.Cli_Pack_ProducesXmldocdownerToolPackage (6s 578ms)
   expected /tmp/XCMG87sQri/pack/xmldocdowner.0.5.0.0.nupkg
-  from /home/runner/work/xmldocdowner/xmldocdowner/tests/Cli.Tests/bin/Debug/net10.0/***Ca.XmlCommentMarkDownGenerator.Cli.Tests.dll (net10.0|x64)
+  from /home/runner/work/xmldocdowner/gitxmldocdowner/tests/Cli.Tests/bin/Debug/net10.0/***Ca.XmlCommentMarkDownGenerator.Cli.Tests.dll (net10.0|x64)
   expected /tmp/XCMG87sQri/pack/xmldocdowner.0.5.0.0.nupkg
     at ***Ca.XmlCommentMarkDownGenerator.Cli.Tests.ToolPackageTests.Cli_Pack_ProducesXmldocdownerToolPackage() in /home/runner/work/xmldocdowner/xmldocdowner/tests/Cli.Tests/ToolPackageTests.cs:29
     at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
