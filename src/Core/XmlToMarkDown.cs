@@ -206,8 +206,16 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
 
         private static readonly Regex _PrefixReplacerRegex = new Regex(@"(^[A-Z]\:)");
 
+        private static readonly Regex _TypeBacktickRegex = new Regex(@"^([A-Za-z_][A-Za-z0-9_]*)`(\d+)$");
+        private static readonly Regex _MethodBacktickRegex = new Regex(@"^([A-Za-z_][A-Za-z0-9_]*)``(\d+)$");
+        private static readonly Regex _OwnTypeParamRefRegex = new Regex(@"(?<![A-Za-z0-9_])``(\d+)");
+        private static readonly Regex _EnclosingTypeParamRefRegex = new Regex(@"(?<![A-Za-z0-9_`])`(\d+)");
+
         internal static string[] ExtractNameAndBodyFromMember(XElement node, ConversionContext context) {
-            var newName = Regex.Replace(node.Attribute("name").Value, $@":{Regex.Escape(context.AssemblyName)}\.", ":"); //remove leading namespace if it matches the assembly name
+            // Expand CLR generic notation before the assembly namespace is stripped,
+            // because the type parameter names are keyed by fully qualified name.
+            var newName = ExpandGenericNames(node.Attribute("name").Value, node, context);
+            newName = Regex.Replace(newName, $@":{Regex.Escape(context.AssemblyName)}\.", ":"); //remove leading namespace if it matches the assembly name
             //TODO: do same for function parameters
             newName = _PrefixReplacerRegex.Replace(newName, match => _MemberNamePrefixDict[match.Value] + " "); //expand prefixes into more verbose words for member.
             return new[]
@@ -216,6 +224,120 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                     node.Nodes().ToMarkDown(context)
                 };
         }
+
+        /// <summary>
+        /// Expands CLR generic notation in an xml documentation member name (with
+        /// its leading "T:"/"M:"/etc. prefix) into C# angle-bracket form, using
+        /// the type parameter names from <see cref="ConversionContext.TypeParameters"/>
+        /// or, where the map does not have the entry, the member's own typeparam
+        /// children: type arities (Name`1) become Name&lt;T&gt;, generic method
+        /// names (Name``1) become Name&lt;K&gt;, and signature references become
+        /// the referenced type parameter name.  One-backtick references address
+        /// the enclosing type's type parameters; two-backtick references address
+        /// the method's own type parameters.  Runs whose names are unknown are
+        /// left in CLR form.
+        /// </summary>
+        internal static string ExpandGenericNames(string memberName, XElement member, ConversionContext context) {
+            var colonIndex = memberName.IndexOf(':');
+            if (colonIndex < 0) {
+                return memberName;
+            }
+            var prefix = memberName.Substring(0, colonIndex + 1);
+            var rest = memberName.Substring(colonIndex + 1);
+            var parenIndex = rest.IndexOf('(');
+            var namePart = parenIndex < 0 ? rest : rest.Substring(0, parenIndex);
+            var signature = parenIndex < 0 ? "" : rest.Substring(parenIndex);
+
+            var ownTypeParams = member == null
+                ? Array.Empty<string>()
+                : member.Elements("typeparam").Select(t => (string)t.Attribute("name")).ToArray();
+
+            if (prefix == "T:") {
+                return prefix + ExpandTypeName(namePart, ownTypeParams, true, context);
+            }
+
+            var dotIndex = namePart.LastIndexOf('.');
+            var typeName = dotIndex < 0 ? null : namePart.Substring(0, dotIndex);
+            var memberSegment = dotIndex < 0 ? namePart : namePart.Substring(dotIndex + 1);
+
+            var expandedName = typeName == null
+                ? ExpandMemberSegment(memberSegment, namePart, ownTypeParams, context)
+                : ExpandTypeName(typeName, ownTypeParams, false, context) + "." + ExpandMemberSegment(memberSegment, namePart, ownTypeParams, context);
+
+            return prefix + expandedName + ExpandSignature(signature, namePart, typeName, ownTypeParams, context);
+        }
+
+        static string ExpandTypeName(string typeName, string[] ownTypeParams, bool ownTypeParamsApply, ConversionContext context) {
+            var segments = typeName.Split('.');
+            var expanded = new string[segments.Length];
+            for (var i = 0; i < segments.Length; i++) {
+                var match = _TypeBacktickRegex.Match(segments[i]);
+                if (match.Success) {
+                    // Key is the original CLR name through this segment, as
+                    // recorded in the context's type parameter map.
+                    var key = string.Join(".", segments.Take(i + 1));
+                    var names = LookupTypeParams(context, key);
+                    if ((names == null || names.Length == 0) && ownTypeParamsApply && i == segments.Length - 1) {
+                        names = ownTypeParams;
+                    }
+                    if (names != null && names.Length == int.Parse(match.Groups[2].Value)) {
+                        expanded[i] = match.Groups[1].Value + "<" + string.Join(", ", names) + ">";
+                        continue;
+                    }
+                }
+                expanded[i] = segments[i];
+            }
+            return string.Join(".", expanded);
+        }
+
+        static string ExpandMemberSegment(string memberSegment, string memberName, string[] ownTypeParams, ConversionContext context) {
+            var match = _MethodBacktickRegex.Match(memberSegment);
+            if (!match.Success) {
+                return memberSegment;
+            }
+            var names = LookupTypeParams(context, memberName);
+            if ((names == null || names.Length == 0) && ownTypeParams.Length > 0) {
+                names = ownTypeParams;
+            }
+            if (names != null && names.Length == int.Parse(match.Groups[2].Value)) {
+                return match.Groups[1].Value + "<" + string.Join(", ", names) + ">";
+            }
+            return memberSegment;
+        }
+
+        static string ExpandSignature(string signature, string memberName, string typeName, string[] ownTypeParams, ConversionContext context) {
+            if (signature.Length == 0) {
+                return signature;
+            }
+            var ownNames = LookupTypeParams(context, memberName);
+            if (ownNames == null || ownNames.Length == 0) {
+                ownNames = ownTypeParams;
+            }
+            if (ownNames != null && ownNames.Length > 0) {
+                signature = _OwnTypeParamRefRegex.Replace(signature, match => {
+                    var index = int.Parse(match.Groups[1].Value);
+                    return index < ownNames.Length ? ownNames[index] : match.Value;
+                });
+            }
+            if (typeName != null) {
+                var enclosingNames = LookupTypeParams(context, typeName);
+                if (enclosingNames != null && enclosingNames.Length > 0) {
+                    signature = _EnclosingTypeParamRefRegex.Replace(signature, match => {
+                        var index = int.Parse(match.Groups[1].Value);
+                        return index < enclosingNames.Length ? enclosingNames[index] : match.Value;
+                    });
+                }
+            }
+            return signature;
+        }
+
+        static string[] LookupTypeParams(ConversionContext context, string key) {
+            return context?.TypeParameters != null && key != null && context.TypeParameters.TryGetValue(key, out var names) && names.Length > 0
+                ? names
+                : null;
+        }
+
+
 
         internal static string[] ExtractNameAndBody(string att, XElement node, ConversionContext context) {
             return new[]
@@ -271,8 +393,17 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 return ToHeadingAnchor(cref);
             }
             var name = cref.Substring(colonIndex + 1);
+            // HACK: a cref belongs to the context document only when it is recognized
+            // by prefix (assembly names may contain dots, e.g. "Example.Core").
+            // Everything else is assumed cross-assembly, with the first dot-segment
+            // as the target assembly name - there is no guarantee assembly names
+            // match namespaces.  The intended design is multi-pass: determine each
+            // member's target document first, then emit file-level links (see
+            // TASK-031).
             var dot = name.IndexOf('.');
-            var targetAssembly = dot >= 0 ? name.Substring(0, dot) : name;
+            var targetAssembly = name.StartsWith(context.AssemblyName + ".", StringComparison.Ordinal)
+                ? context.AssemblyName
+                : (dot >= 0 ? name.Substring(0, dot) : name);
             var targetContext = targetAssembly == context.AssemblyName
                 ? context
                 : context with { AssemblyName = targetAssembly };

@@ -22,5 +22,13 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
         /// What to do if an unexpected XML tag is found.
         /// </summary>
         public UnexpectedTagActionEnum UnexpectedTagAction { get; init; } = UnexpectedTagActionEnum.Error;
+        /// <summary>
+        /// Type parameter names for each generic type and generic method in the
+        /// source document, keyed by fully qualified xml documentation member name
+        /// (without the leading "T:"/"M:"/etc. prefix).  Used to render CLR
+        /// generic notation (backtick + arity) in C# angle-bracket form.  May be
+        /// null when the document shape does not provide the names.
+        /// </summary>
+        public IReadOnlyDictionary<string, string[]> TypeParameters { get; init; }
     }
 }
