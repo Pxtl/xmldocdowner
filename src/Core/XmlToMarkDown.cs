@@ -200,6 +200,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             "exception", "returns", "param", "typeparam", "seealso",
             "completionlist",
             "safety",
+            "list",
         };
 
         static bool IsBlockElement(XNode node) {
@@ -347,6 +348,45 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                     node.Attribute(att)?.Value,
                     node.Nodes().ToMarkDown(context)
                 };
+        }
+
+        /// <summary>
+        /// Renders a <c>list</c> element as markdown. Bullet and number lists
+        /// become markdown lists; table, definition, and termdef lists become
+        /// two-column GFM tables (the listheader row as the header, one row per
+        /// item). An unknown or missing type renders as a bulleted list.
+        /// </summary>
+        internal static string RenderList(XElement list, ConversionContext context) {
+            var type = (list.Attribute("type")?.Value ?? "").Trim().ToLowerInvariant();
+            switch (type) {
+                case "number":
+                    return string.Join("\n", list.Elements("item").Select((item, i) =>
+                        $"{i + 1}. {item.Nodes().ToMarkDown(context).Trim()}"));
+                case "table":
+                case "definition":
+                case "termdef":
+                    return RenderTableList(list, context);
+                default:
+                    // bullet, and any unrecognized type
+                    return string.Join("\n", list.Elements("item").Select(item =>
+                        $"- {item.Nodes().ToMarkDown(context).Trim()}"));
+            }
+        }
+
+        static string RenderTableList(XElement list, ConversionContext context) {
+            var header = list.Element("listheader");
+            var headerTerm = header?.Element("term")?.Nodes().ToMarkDown(context).Trim() ?? "";
+            var headerDesc = header?.Element("description")?.Nodes().ToMarkDown(context).Trim() ?? "";
+            var lines = new List<string> {
+                $"| {headerTerm} | {headerDesc} |",
+                "|-----|-----|",
+            };
+            foreach (var item in list.Elements("item")) {
+                var term = item.Element("term")?.Nodes().ToMarkDown(context).Trim() ?? "";
+                var desc = item.Element("description")?.Nodes().ToMarkDown(context).Trim() ?? "";
+                lines.Add($"| {term} | {desc} |");
+            }
+            return string.Join("\n", lines);
         }
 
         /// <summary>

@@ -1,9 +1,10 @@
 ---
 id: TASK-017
 title: Add support for list tag (listheader/item/term)
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T21:18:21Z'
+updated_date: '2026-12-31T22:40:27Z'
 labels: []
 dependencies: []
 references:
@@ -21,12 +22,24 @@ The C# recommended XML documentation tag list (https://learn.microsoft.com/en-us
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A bullet list and a definition list render as their markdown equivalents, with strict-equality tests pinning the outputs
+- [x] #1 A bullet list and a definition list render as their markdown equivalents, with strict-equality tests pinning the outputs
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 build succeeds without warnings
-- [ ] #2 automated test coverage of new functionality
-- [ ] #3 automated tests pass
+- [x] #1 build succeeds without warnings
+- [x] #2 automated test coverage of new functionality
+- [x] #3 automated tests pass
 <!-- DOD:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-31T22:40:27Z
+
+---
+
+Implemented: single 'list' Dict renderer dispatching on the type attr. bullet->'- x' lines, number->'1. x', table/definition/termdef->2-column GFM table (listheader row = header, one row per item: term | description). Added RenderList/RenderTableList helpers to XmlToMarkDown.cs, registered 'list' as a block element. 6 strict-equality tests in TagRendererTests.cs (bullet, number, definition, table, termdef, block-element whitespace). 69/69 Core, full suite green, 0 warnings.
+
+---
+<!-- COMMENTS:END -->

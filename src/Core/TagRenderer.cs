@@ -121,6 +121,10 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 "\n\n###### {0} code\n\n```\n{1}\n```\n\n",
                 (x, context) => new[] { x.Attribute("lang")?.Value ?? "", x.Value.ToCodeBlock() }
             ),
+            ["list"] = new TagRenderer(
+                "{0}\n\n",
+                (x, context) => new[] { XmlToMarkdown.RenderList(x, context) }
+            ),
             ["seePage"] = new TagRenderer(
                 "[{0}](#{1})",
                 (x, context) => {
