@@ -24,7 +24,9 @@ public class ToolPackageTests {
         var (code, output) = RunDotnet(repoRoot, $"pack {CliProjectRelPath} -c Release -o {outDir}");
         Assert.True(code == 0, $"dotnet pack failed ({code}):\n{output}");
 
-        var version = VersionProps.ReadVersion(repoRoot);
+        // The nupkg filename uses the NuGet-normalized version (a zero
+        // 4th component is dropped), not the raw MSBuild Version.
+        var version = VersionProps.ReadPackageVersion(repoRoot);
         var nupkgPath = Path.Combine(outDir, $"xmldocdowner.{version}.nupkg");
         Assert.True(File.Exists(nupkgPath), $"expected {nupkgPath}");
 
