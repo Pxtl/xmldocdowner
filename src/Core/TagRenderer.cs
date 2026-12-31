@@ -165,6 +165,10 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                     return new[] { XmlToMarkdown.LastDotSegment(XmlToMarkdown.ExpandGenericNames(cref, null, context)), XmlToMarkdown.MemberCrefAnchor(cref, context), x.Nodes().ToMarkDown(context).Trim() };
                 }
             ),
+            ["safety"] = new TagRenderer(
+                "**Safety**: {0}\n\n",
+                (x, context) => new[] { x.Nodes().ToMarkDown(context) }
+            ),
             ["returns"] = new TagRenderer(
                 "**Returns**: {0}\n\n",
                 (x, context) => new[] { x.Nodes().ToMarkDown(context) }
