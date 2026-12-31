@@ -65,18 +65,6 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 "##### See also: {0}\n",
                 (x, context) => XmlToMarkdown.ExtractNameAndBody("cref", x, context)
             ),
-            ["completionlist"] = new TagRenderer(
-                "##### Completion list\n\n- {0}\n\n",
-                (x, context) => {
-                    // The XML carries no list: the completions are generated
-                    // client-side from the referenced member, so the markdown
-                    // lists the referenced member as a link, like see/exception.
-                    var cref = x.Attribute("cref")?.Value ?? "";
-                    return new[] {
-                        $"[{XmlToMarkdown.LastDotSegment(XmlToMarkdown.ExpandGenericNames(cref, null, context))}](#{XmlToMarkdown.MemberCrefAnchor(cref, context)})"
-                    };
-                }
-            ),
             ["type"] = new TagRenderer(
                 "## {0}\n\n{1}\n\n---\n",
                 (x, context) => XmlToMarkdown.ExtractNameAndBodyFromMember(x, context)
