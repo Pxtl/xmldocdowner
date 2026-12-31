@@ -1,9 +1,10 @@
 ---
 id: TASK-015
 title: Add support for completionlist tag
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-23T21:17:29Z'
+updated_date: '2026-12-31T20:21:24Z'
 labels: []
 dependencies: []
 references:
@@ -21,12 +22,18 @@ The C# recommended XML documentation tag completionlist (https://learn.microsoft
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A completionlist element renders a markdown list derived from its cref reference, with a strict-equality test pinning the output
+- [x] #1 A completionlist element renders a markdown list derived from its cref reference, with a strict-equality test pinning the output
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 build succeeds without warnings
-- [ ] #2 automated test coverage of new functionality
-- [ ] #3 automated tests pass
+- [x] #1 build succeeds without warnings
+- [x] #2 automated test coverage of new functionality
+- [x] #3 automated tests pass
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decided markdown shape: a '##### Completion list' heading followed by a bullet list whose single item is the referenced member rendered as a link in the see/exception style ([LastDotSegment of the expanded cref](#MemberCrefAnchor)). The XML carries no list - completions are generated client-side from the referenced member - so the list names the referenced member. Renderer: TagRenderer.Dict['completionlist']; completionlist is a block element in _BlockElementNames (adjacent whitespace dropped). Pinned by strict-equality tests in TagRendererTests (type cref, method cref, block whitespace in remarks).
+<!-- SECTION:NOTES:END -->

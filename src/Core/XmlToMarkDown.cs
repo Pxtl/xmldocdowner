@@ -198,6 +198,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             "doc", "assembly", "members", "member", "name",
             "summary", "value", "remarks", "example", "para", "code",
             "exception", "returns", "param", "typeparam", "seealso",
+            "completionlist",
         };
 
         static bool IsBlockElement(XNode node) {
