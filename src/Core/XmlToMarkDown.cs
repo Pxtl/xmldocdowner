@@ -144,8 +144,7 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
                 }
 
                 try {
-                    var vals = TagRenderer.Dict[name].ValueExtractor(el, context).ToArray();
-                    return string.Format(TagRenderer.Dict[name].FormatString, args: vals);
+                    return TagRendererRegistry.Renderers[name].Render(el, context);
                 } catch (KeyNotFoundException ex) {
                     var lineInfo = (IXmlLineInfo)node;
                     switch (context.UnexpectedTagAction) {
@@ -189,22 +188,8 @@ namespace PxtlCa.XmlCommentMarkDownGenerator {
             return "";
         }
 
-        /// <summary>
-        /// Raw element names whose rendering carries its own line structure (block-level in
-        /// HTML terms). Whitespace adjacent to these is dropped; anything else (c, see,
-        /// paramref, typeparamref, br, and unknown tags) is inline and keeps a single space.
-        /// </summary>
-        static readonly HashSet<string> _BlockElementNames = new HashSet<string>(StringComparer.Ordinal) {
-            "doc", "assembly", "members", "member", "name",
-            "summary", "value", "remarks", "example", "para", "code",
-            "exception", "returns", "param", "typeparam", "seealso",
-            "completionlist",
-            "safety",
-            "list",
-        };
-
         static bool IsBlockElement(XNode node) {
-            return node is XElement el && _BlockElementNames.Contains(el.Name.LocalName);
+            return node is XElement el && TagRendererRegistry.BlockElementNames.Contains(el.Name.LocalName);
         }
 
         private static readonly Regex _PrefixReplacerRegex = new Regex(@"(^[A-Z]\:)");
